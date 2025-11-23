@@ -5,13 +5,15 @@ using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 10f;
-    [SerializeField] private float rotationSpeed = 100f;
+    private const int MIN_POS = -20;
+    private const int MAX_POS = 20;
+
+    public float moveSpeed = 10f;
+    public float lookSensitivity = 1;
 
     private Transform controllerTransform;
     private Vector3 inputMoveDirection;
-    private Vector3 moveVector;
-    private Vector3 rotationVector;
+    private Vector2 inputRotationVector;
 
     private static bool Focused
     {
@@ -32,23 +34,41 @@ public class CameraController : MonoBehaviour
     {
         HandleMovement();
         HandleRotation();
+        ClampPosition();
     }
 
     private void HandleMovement()
     {
-        moveVector = (controllerTransform.forward * inputMoveDirection.z) + (controllerTransform.right * inputMoveDirection.x);
+        Vector3 moveVector = (controllerTransform.forward * inputMoveDirection.z) +
+                             (controllerTransform.right * inputMoveDirection.x) +
+                             (controllerTransform.up * inputMoveDirection.y);
         controllerTransform.position += moveVector * (moveSpeed * Time.deltaTime);
     }
 
     private void HandleRotation()
     {
-        controllerTransform.eulerAngles += rotationVector * (rotationSpeed * Time.deltaTime);
+        Vector2 mouseDelta = inputRotationVector * lookSensitivity;
+        Quaternion horiz = Quaternion.AngleAxis(mouseDelta.x, Vector3.up);
+        Quaternion vert = Quaternion.AngleAxis(mouseDelta.y, Vector3.right);
+        controllerTransform.rotation = horiz * controllerTransform.rotation * vert;
     }
 
+    private void ClampPosition()
+    {
+        Vector3 clampedPosition = controllerTransform.position;
+        clampedPosition.x = Mathf.Clamp(controllerTransform.position.x, MIN_POS, MAX_POS);
+        clampedPosition.y = Mathf.Clamp(controllerTransform.position.y, MIN_POS, MAX_POS);
+        clampedPosition.z = Mathf.Clamp(controllerTransform.position.z, MIN_POS, MAX_POS);
+
+        controllerTransform.position = clampedPosition;
+    }
 
     public void Move(InputAction.CallbackContext context)
     {
-        if (!Focused) return;
+        if (!Focused)
+        {
+            return;
+        }
 
         if (context.performed)
         {
@@ -58,38 +78,60 @@ public class CameraController : MonoBehaviour
 
         if (context.canceled)
         {
-            inputMoveDirection = Vector3.zero;
+            inputMoveDirection.x = 0;
+            inputMoveDirection.z = 0;
+        }
+    }
+
+    public void MoveVertically(InputAction.CallbackContext context)
+    {
+        if (!Focused)
+        {
+            return;
+        }
+
+        if (context.performed)
+        {
+            inputMoveDirection.y = context.ReadValue<float>();
+        }
+
+        if (context.canceled)
+        {
+            inputMoveDirection.y = 0;
         }
     }
 
     public void Look(InputAction.CallbackContext context)
     {
-        if (!Focused) return;
+        if (!Focused)
+        {
+            return;
+        }
 
         if (context.performed)
         {
-            rotationVector.y = context.ReadValue<Vector2>().x;
-            rotationVector.x = -context.ReadValue<Vector2>().y;
+            inputRotationVector.y = -context.ReadValue<Vector2>().y;
+            inputRotationVector.x = context.ReadValue<Vector2>().x;
         }
 
         if (context.canceled)
         {
-            rotationVector = Vector3.zero;
+            inputRotationVector = Vector2.zero;
         }
     }
 
     public void Unfocus(InputAction.CallbackContext context)
     {
-
         if (context.performed)
         {
             Focused = false;
+            inputMoveDirection = Vector3.zero;
+            inputRotationVector = Vector2.zero;
         }
     }
 
     public void Focus(InputAction.CallbackContext context)
     {
-
         if (context.performed)
         {
             Focused = true;
