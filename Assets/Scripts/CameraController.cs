@@ -134,7 +134,7 @@ public class CameraController : MonoBehaviour
     {
         if (context.performed)
         {
-            Focused = true;
+            Focused = !Focused;
         }
     }
 }
