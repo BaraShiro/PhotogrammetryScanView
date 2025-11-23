@@ -5,7 +5,6 @@ using UnityEngine.InputSystem;
 
 public class CameraController : MonoBehaviour
 {
-    [SerializeField] private CinemachineCamera cinemachineCamera;
     [SerializeField] private float moveSpeed = 10f;
     [SerializeField] private float rotationSpeed = 100f;
 
@@ -14,7 +13,7 @@ public class CameraController : MonoBehaviour
     private Vector3 moveVector;
     private Vector3 rotationVector;
 
-    public static bool Focused
+    private static bool Focused
     {
         get => Cursor.lockState == CursorLockMode.Locked;
         set
@@ -32,7 +31,6 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         HandleMovement();
-
         HandleRotation();
     }
 
@@ -50,6 +48,8 @@ public class CameraController : MonoBehaviour
 
     public void Move(InputAction.CallbackContext context)
     {
+        if (!Focused) return;
+
         if (context.performed)
         {
             inputMoveDirection.x = context.ReadValue<Vector2>().x;
@@ -64,7 +64,7 @@ public class CameraController : MonoBehaviour
 
     public void Look(InputAction.CallbackContext context)
     {
-        // if (!locked || viewingMapScreen) return;
+        if (!Focused) return;
 
         if (context.performed)
         {
@@ -75,6 +75,24 @@ public class CameraController : MonoBehaviour
         if (context.canceled)
         {
             rotationVector = Vector3.zero;
+        }
+    }
+
+    public void Unfocus(InputAction.CallbackContext context)
+    {
+
+        if (context.performed)
+        {
+            Focused = false;
+        }
+    }
+
+    public void Focus(InputAction.CallbackContext context)
+    {
+
+        if (context.performed)
+        {
+            Focused = true;
         }
     }
 }
